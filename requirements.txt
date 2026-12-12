@@ -1,0 +1,1 @@
+# Hech qanday tashqi kutubxona kerak emas — bot faqat Python stdlib ishlatadi.

@@ -1,0 +1,14 @@
+# Render Blueprint — shu fayl repo ildizida bo'lsa, Render xizmatni o'zi sozlaydi.
+# Environment dagi TOKEN/SITE_URL ni Render dashboardda kiritish kerak (sync: false = so'raladi).
+services:
+  - type: web
+    name: toolora-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: SITE_URL
+        sync: false
