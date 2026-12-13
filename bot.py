@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Toolora bot — /start ga rasm + salom xabari yuboradi (faqat stdlib, kutubxona kerak emas).
+Render uchun: health-server (PORT) + self-ping (har 9 daqiqa o'z manziliga) — uxlab qolmaydi.
 
 Ishga tushirish (Windows PowerShell):
   $env:BOT_TOKEN = "BotFather bergan token"
@@ -21,6 +22,8 @@ from pathlib import Path
 
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 SITE_URL = os.environ.get("SITE_URL", "https://toolora.netlify.app").strip()
+API = "https://api.telegram.org/bot" + TOKEN
+
 BASE_DIR = Path(__file__).resolve().parent
 
 
@@ -37,7 +40,6 @@ def _find_logo():
 
 
 LOGO = str(_find_logo())
-API = "https://api.telegram.org/bot" + TOKEN
 
 
 def api_post(method, data):
@@ -103,8 +105,12 @@ def welcome_text(name):
     ) % name
 
 
+def open_markup():
+    return {"inline_keyboard": [[{"text": "🧰 Open Toolora", "web_app": {"url": SITE_URL}}]]}
+
+
 def send_welcome(chat_id, first_name):
-    markup = {"inline_keyboard": [[{"text": "🧰 Open Toolora", "web_app": {"url": SITE_URL}}]]}
+    markup = open_markup()
     caption = welcome_text(first_name)
     try:
         if os.path.exists(LOGO):
@@ -142,11 +148,27 @@ def start_health_server():
         print("Health server ochilmadi (mahalliy rejimda bo'lishi mumkin):", e)
 
 
+def self_ping_loop():
+    """Har 9 daqiqada o'z manziliga so'rov — Render bepul rejimi uxlab qolmasligi uchun."""
+    url = os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("SELF_URL", "")
+    if not url:
+        print("Self-ping: manzil yo'q (mahalliy rejim) — o'chirildi")
+        return
+    print("Self-ping yoqildi:", url)
+    while True:
+        time.sleep(540)
+        try:
+            urllib.request.urlopen(url, timeout=10)
+        except Exception:
+            pass
+
+
 def main():
     if not TOKEN:
         raise SystemExit("BOT_TOKEN env berilmagan! Masalan: $env:BOT_TOKEN='...'; python bot.py")
     print("Toolora bot ishga tushdi. SITE_URL =", SITE_URL)
     start_health_server()
+    threading.Thread(target=self_ping_loop, daemon=True).start()
     offset = 0
     while True:
         try:
@@ -168,7 +190,7 @@ def main():
                     api_post("sendMessage", {
                         "chat_id": chat_id,
                         "text": "🧰 Tap the button below to open Toolora:",
-                        "reply_markup": json.dumps({"inline_keyboard": [[{"text": "🧰 Open Toolora", "web_app": {"url": SITE_URL}}]]}),
+                        "reply_markup": json.dumps(open_markup()),
                     })
         except Exception as e:
             print("Polling xato:", e)
